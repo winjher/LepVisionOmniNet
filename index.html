@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>LepVision OmniNet Studio</title>
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B132B'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%8F%AB%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <meta name="theme-color" content="#0B132B" />
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #111827;
+    --panel-2: #1f2937;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --apple: #8b5cf6;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+
+  /* Header */
+  .topbar {
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    z-index: 40; position: relative;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-logo {
+    width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
+  }
+  .brand-title { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 10px; color: #c4b5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: #334155; }
+  .btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: #16a34a; color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-color: #7c3aed; color: #fff; }
+  .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  .btn-sm { padding: 4px 8px; font-size: 10.5px; }
+
+  /* File dropdown */
+  .dropdown { position: relative; }
+  .dropdown-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; width: 270px; max-height: 75vh; overflow-y: auto;
+    background: #111827; border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.55); display: none; z-index: 100;
+  }
+  .dropdown-menu.open { display: block; }
+  .menu-section { font-size: 10px; font-weight: 700; color: var(--muted); padding: 6px 8px 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .menu-item {
+    width: 100%; text-align: left; background: transparent; border: 0; color: var(--text);
+    padding: 7px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .menu-item:hover { background: var(--panel-2); }
+  .menu-sub { padding-left: 20px; font-size: 11.5px; color: #e2e8f0; }
+  .menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
+  .kbd { font-size: 9.5px; color: var(--muted); background: #0b0f19; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+
+  /* Main Workspace */
+  .workspace {
+    display: grid; grid-template-columns: 240px 1fr 330px; height: calc(100% - 52px);
+    position: relative; overflow: hidden;
+  }
+  .panel {
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+  }
+  .panel-right { border-right: 0; border-left: 1px solid var(--border); }
+  .panel-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .panel-title { font-size: 11px; font-weight: 800; color: #e2e8f0; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+  .card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .palette-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .palette-btn {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10.5px; font-weight: 600; cursor: grab; text-align: center;
+  }
+  .palette-btn:hover { border-color: var(--apple); }
+  .palette-btn span:first-child { font-size: 17px; }
+
+  /* Canvas area */
+  .canvas-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #070b14; }
+  .legend-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px;
+    background: rgba(17,24,39,0.92); border-bottom: 1px solid var(--border); align-items: center;
+  }
+  .vlan-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+    border-radius: 999px; font-size: 10px; font-weight: 700; border: 1px solid rgba(255,255,255,0.12);
+    background: #111827;
+  }
+  .vlan-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .canvas-scroll { flex: 1; overflow: auto; position: relative; min-height: 200px; }
+  .canvas-scroll.drag-over { outline: 2px dashed var(--apple); outline-offset: -4px; }
+  svg#topo-svg {
+    width: 100%; height: 100%; min-width: 680px; min-height: 420px; display: block;
+    background-image: radial-gradient(rgba(148,163,184,0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .node-group { cursor: grab; touch-action: none; }
+  .node-group.dragging { cursor: grabbing; opacity: 0.92; }
+  .node-group rect.node-box { transition: stroke-width 0.15s; }
+  .node-group.selected rect.node-box { stroke: var(--apple) !important; stroke-width: 2.5px !important; }
+  .packet-dot { pointer-events: none; filter: drop-shadow(0 0 6px currentColor); }
+
+  /* Live Packet Trace Console */
+  .live-console {
+    background: #0a0f1c; border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+  .live-console-hdr {
+    display: flex; align-items: center; justify-content: space-between; padding: 6px 12px;
+    cursor: pointer; user-select: none; font-size: 11px; font-weight: 700; color: #e2e8f0;
+    background: #111827;
+  }
+  .live-console-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); margin-left: 6px;
+  }
+  .live-console-body {
+    max-height: 150px; overflow-y: auto; padding: 6px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; line-height: 1.45; display: none;
+  }
+  .live-console.open .live-console-body { display: block; }
+  .log-icmp { color: #4ade80; }
+  .log-vlan { color: #c084fc; }
+  .log-acl { color: #f87171; }
+  .log-sys { color: #94a3b8; }
+
+  /* Right panel tabs */
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); background: var(--bg); }
+  .tab-btn {
+    background: transparent; border: 0; color: var(--muted); padding: 9px 4px;
+    font-size: 11px; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--apple); background: rgba(139,92,246,0.08); }
+  .tab-pane { display: none; flex-direction: column; gap: 10px; }
+  .tab-pane.active { display: flex; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .input, select.input, textarea.input {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px; font-size: 11.5px; outline: none;
+  }
+  .input:focus { border-color: var(--apple); }
+  .row { display: flex; gap: 6px; align-items: center; }
+  pre.cli-box {
+    background: #050811; border: 1px solid var(--border); border-radius: 9px; padding: 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;
+    color: #a7f3d0; overflow-x: auto; white-space: pre; line-height: 1.45; max-height: 360px;
+  }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  th, td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--panel-2); color: var(--muted); font-weight: 700; }
+
+  /* Exam */
+  .q-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .q-opt { text-align: left; width: 100%; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); font-size: 11px; cursor: pointer; }
+  .q-opt.correct { border-color: var(--ok); background: rgba(34,197,94,0.16); color: #bbf7d0; }
+  .q-opt.wrong { border-color: var(--err); background: rgba(239,68,68,0.16); color: #fecaca; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none;
+    align-items: center; justify-content: center; z-index: 200; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .apps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 7px; }
+  .app-tile {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px 6px;
+    font-size: 10.5px; text-align: center; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+  }
+  .app-tile:hover { border-color: var(--apple); }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; border: 1px solid var(--apple); color: #fff; padding: 8px 14px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 600; z-index: 300;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Mobile bottom nav */
+  .mobile-nav {
+    display: none; height: 54px; background: var(--panel); border-top: 1px solid var(--border);
+    grid-template-columns: repeat(4, 1fr); z-index: 50;
+  }
+  .mnav-btn {
+    background: transparent; border: 0; color: var(--muted); font-size: 10px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  }
+  .mnav-btn.active { color: #c4b5fd; }
+
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; height: calc(100% - 106px); }
+    .panel { position: fixed; top: 52px; bottom: 54px; left: 0; right: 0; z-index: 45; display: none; border: 0; }
+    .panel.mobile-open { display: flex; }
+    .mobile-nav { display: grid; position: fixed; bottom: 0; left: 0; right: 0; }
+    .hide-sm { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">LV</div>
+    <div style="min-width:0">
+      <div class="brand-title">LepVision OmniNet Studio</div>
+      <div class="brand-sub" id="active-preset-label">● GO Response School — SUC (CIS IG1)</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="dropdown">
+      <button class="btn" id="btn-file-menu">File ▾</button>
+      <div class="dropdown-menu" id="file-menu">
+        <div class="menu-section">Workspace Actions</div>
+        <button class="menu-item" id="fm-new"><span>+ New Layout</span><span class="kbd">Ctrl+N</span></button>
+        <button class="menu-item" id="fm-save"><span>💾 Save Active Layout</span><span class="kbd">Ctrl+S</span></button>
+        <button class="menu-item" id="fm-open-folder"><span>📂 Open Folder / Switch</span></button>
+        <button class="menu-item" id="fm-view"><span>👁 View Topology Summary</span></button>
+        <button class="menu-item" id="fm-edit"><span>✎ Edit Selected / Folder Name</span></button>
+        <button class="menu-item" id="fm-delete" style="color:#fca5a5"><span>🗑 Delete Selected / Folder</span></button>
+        <div class="menu-sep"></div>
+        <div class="menu-section">Folder Templates</div>
+        <div id="folder-tree-container"></div>
+      </div>
+    </div>
+    <button class="btn hide-sm" id="btn-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+    <button class="btn hide-sm" id="btn-redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+    <button class="btn btn-primary" id="btn-run-sim">▶ Run Sim</button>
+    <button class="btn btn-danger hide-sm" id="btn-test-acl">⛔ ACL Drop</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- LEFT PANEL: Device Palette, VLAN & Cable Management -->
+  <aside class="panel" id="panel-left">
+    <div class="panel-scroll">
+      <div class="card">
+        <div class="panel-title"><span>Device Palette</span><span style="font-size:9px;color:var(--muted)">Drag / Tap</span></div>
+        <div class="palette-grid" id="device-palette-grid"></div>
+        <button class="btn btn-purple" id="btn-open-apps-palette">🖥 Desktop Apps (24)</button>
+      </div>
+
+      <div class="card">
+        <div class="panel-title">VLAN Management</div>
+        <div class="row">
+          <input class="input" id="vlan-id-input" type="number" placeholder="ID" style="width:62px" />
+          <input class="input" id="vlan-name-input" placeholder="VLAN Name" />
+          <button class="btn btn-purple btn-sm" id="btn-add-vlan">+ Add</button>
+        </div>
+        <div id="vlan-list" style="display:flex;flex-direction:column;gap:4px"></div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title">Cable Management</div>
+        <div class="row">
+          <select class="input" id="cable-type-select">
+            <option value="copper">Copper Straight-Through</option>
+            <option value="trunk">802.1Q Fiber Trunk</option>
+            <option value="wifi">Wireless Link</option>
+          </select>
+        </div>
+        <button class="btn" id="btn-toggle-cable">🔌 Add Cable Mode: OFF</button>
+        <div id="cable-list" style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER: Canvas & Live Packet Trace Console -->
+  <section class="canvas-col">
+    <div class="legend-bar" id="vlan-legend"></div>
+    <div class="canvas-scroll" id="canvas-scroll">
+      <svg id="topo-svg" viewBox="0 0 920 500" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="live-console" id="live-console">
+      <div class="live-console-hdr" id="live-console-toggle">
+        <span>Live Packet Trace Console (ICMP / 802.1Q / Extended ACLs) <span class="live-console-badge">Click to toggle</span></span>
+        <button class="btn btn-sm" id="btn-clear-live-console" type="button">Clear</button>
+      </div>
+      <div class="live-console-body" id="live-console-body"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT PANEL: Inspector, CLI, Tracer, Exam -->
+  <aside class="panel panel-right" id="panel-right">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="inspector">Inspector</button>
+      <button class="tab-btn" data-tab="cli">Cisco CLI</button>
+      <button class="tab-btn" data-tab="tracer">Tracer</button>
+      <button class="tab-btn" data-tab="exam">Exam (500)</button>
+    </div>
+    <div class="panel-scroll">
+      <!-- INSPECTOR TAB -->
+      <div class="tab-pane active" id="tab-inspector">
+        <div class="card">
+          <div class="panel-title"><span>Selected Device</span><button class="btn btn-sm" id="btn-open-apps-insp">Apps</button></div>
+          <div class="field"><label>Label</label><input class="input" id="insp-label" /></div>
+          <div class="row">
+            <div class="field" style="flex:1"><label>IP Address</label><input class="input" id="insp-ip" /></div>
+            <div class="field" style="width:92px"><label>VLAN</label><select class="input" id="insp-vlan"></select></div>
+          </div>
+          <div class="row">
+            <button class="btn btn-purple btn-sm" id="btn-apply-node" style="flex:1">Apply</button>
+            <button class="btn btn-sm" id="btn-dhcp-node">DHCP</button>
+            <button class="btn btn-danger btn-sm" id="btn-del-node">Delete</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-title">🤖 Gemini AI Network Architect</div>
+          <div class="field"><label>Gemini API Key (saved locally)</label><input class="input" id="gemini-key-input" type="password" placeholder="AIza..." /></div>
+          <textarea class="input" id="gemini-prompt-input" rows="2" placeholder="Ask how to design VLANs, ACLs, or harden this campus..."></textarea>
+          <div class="row">
+            <button class="btn btn-purple btn-sm" id="btn-gemini-ask" style="flex:1">Ask Gemini AI</button>
+            <button class="btn btn-sm" id="btn-gemini-acl">ACL Tips</button>
+            <button class="btn btn-sm" id="btn-gemini-ra">RA 10173</button>
+          </div>
+          <div id="gemini-response" style="font-size:11px;color:#cbd5e1;white-space:pre-wrap;background:#070b14;padding:8px;border-radius:8px;border:1px solid var(--border);max-height:140px;overflow-y:auto">Ready. Enter a prompt or tap a quick tip.</div>
+        </div>
+
+        <div class="card">
+          <div class="panel-title">👤 User & Task Vault (Local)</div>
+          <div class="row">
+            <input class="input" id="task-input" placeholder="Add hardening task..." />
+            <button class="btn btn-sm btn-primary" id="btn-add-task">+</button>
+          </div>
+          <div id="task-list" style="display:flex;flex-direction:column;gap:4px;max-height:120px;overflow-y:auto"></div>
+        </div>
+      </div>
+
+      <!-- CLI TAB -->
+      <div class="tab-pane" id="tab-cli">
+        <div class="card">
+          <div class="panel-title"><span>Cisco IOS Configuration</span><button class="btn btn-sm" id="btn-copy-cli">Copy</button></div>
+          <pre class="cli-box" id="cli-output"></pre>
+        </div>
+        <div class="card" id="port-sec-panel" style="display:none">
+          <div class="panel-title"><span>Verification Commands (S1)</span><button class="btn btn-danger btn-sm" id="btn-test-rogue-mac">⚠ Test Rogue MAC</button></div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <button class="btn btn-sm" style="text-align:left" data-vcmd="show port-security">S1# show port-security</button>
+            <button class="btn btn-sm" style="text-align:left" data-vcmd="show port-security interface fa0/1">S1# show port-security interface fa0/1</button>
+            <button class="btn btn-sm" style="text-align:left" data-vcmd="show port-security interface fa0/2">S1# show port-security interface fa0/2</button>
+            <button class="btn btn-sm" style="text-align:left" data-vcmd="show port-security interface fa0/3">S1# show port-security interface fa0/3</button>
+            <button class="btn btn-sm" style="text-align:left" data-vcmd="show mac address-table">S1# show mac address-table</button>
+          </div>
+          <div class="field" style="margin-top:4px">
+            <label>Expected Result</label>
+            <pre class="cli-box" id="port-sec-output" style="color:#fde68a">S1# show port-security interface fa0/1
+Port Security              : Enabled
+Port Status                : Secure-up
+Violation Mode             : Restrict
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1
+Configured MAC Addresses   : 0
+Sticky MAC Addresses       : 1
+Last Source Address        : 00-11-22-33-44-01</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACER TAB -->
+      <div class="tab-pane" id="tab-tracer">
+        <div class="card">
+          <div class="panel-title">GO Response & Blast-Radius Tests</div>
+          <button class="btn btn-sm" id="btn-go-test-1">1. Portal Compromise Pivot (DMZ → DB)</button>
+          <button class="btn btn-sm" id="btn-go-test-2">2. Student Snooping (V30 → DB/Faculty)</button>
+          <button class="btn btn-sm" id="btn-go-test-3">3. Legitimate Faculty (443 OK / 22 Deny)</button>
+          <button class="btn btn-sm" id="btn-go-test-4">4. Unauthorized Admin SSH (→ V99)</button>
+          <button class="btn btn-sm btn-purple" id="btn-go-test-5">5. Staging: isSimulation Drill Isolation</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Proto</th><th>Src</th><th>Dst</th><th>Action</th></tr></thead>
+            <tbody id="tracer-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EXAM TAB -->
+      <div class="tab-pane" id="tab-exam">
+        <div class="card">
+          <div class="panel-title"><span>Exam Reviewer</span><span id="exam-score">0 / 500</span></div>
+          <div class="row">
+            <button class="btn btn-sm" id="btn-exam-prev">◀ Prev</button>
+            <span id="exam-page-label" style="font-size:10.5px;flex:1;text-align:center;color:var(--muted)">Page 1 / 50</span>
+            <button class="btn btn-sm" id="btn-exam-next">Next ▶</button>
+          </div>
+          <button class="btn btn-danger btn-sm" id="btn-exam-reset">↻ Reset All 500 Questions & Answers</button>
+        </div>
+        <div id="exam-list" style="display:flex;flex-direction:column;gap:7px"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<nav class="mobile-nav">
+  <button class="mnav-btn" id="mnav-palette"><span>🧰</span><span>Palette</span></button>
+  <button class="mnav-btn active" id="mnav-canvas"><span>🗺</span><span>Canvas</span></button>
+  <button class="mnav-btn" id="mnav-inspector"><span>🤖</span><span>AI / CLI</span></button>
+  <button class="mnav-btn" id="mnav-tracer"><span>📡</span><span>Tracer</span></button>
+</nav>
+
+<!-- Desktop Apps Modal -->
+<div class="modal-backdrop" id="apps-modal">
+  <div class="modal">
+    <div class="panel-title"><span>Desktop Apps & Command Prompt</span><button class="btn btn-sm" id="btn-close-apps">✕</button></div>
+    <div class="apps-grid" id="apps-grid"></div>
+    <div class="card" style="background:#050811">
+      <div class="panel-title">Command Prompt</div>
+      <div id="cmd-output" style="font-family:monospace;font-size:11px;color:#4ade80;min-height:70px;max-height:130px;overflow-y:auto;white-space:pre-wrap">C:\&gt; Type "ipconfig", "ping 10.10.10.10", or "help"</div>
+      <div class="row">
+        <input class="input" id="cmd-input" placeholder="ipconfig" />
+        <button class="btn btn-sm btn-primary" id="btn-run-cmd">Run</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  function toast(msg) {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function safeParse(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  const PALETTE_DEVICES = [
+    { type: 'router', label: 'Router', icon: '🌐' },
+    { type: 'switch', label: 'L3 Switch', icon: '🔀' },
+    { type: 'firewall', label: 'Firewall', icon: '🛡' },
+    { type: 'server', label: 'Server', icon: '🖥' },
+    { type: 'pc', label: 'PC / Admin', icon: '💻' },
+    { type: 'ap', label: 'Wi-Fi AP', icon: '📶' },
+    { type: 'phone', label: 'Tablet/PWA', icon: '📱' },
+    { type: 'cloud', label: 'Cloud / SSO', icon: '☁️' }
+  ];
+
+  const FOLDER_GROUPS = [
+    { folder: 'Switching & Security Labs', items: [
+      { key: 'port_security_s1', name: 'Port Security (S1 2960)' }
+    ]},
+    { folder: 'GO Response Schools', items: [
+      { key: 'go_response_suc', name: 'GO Response — SUC (CIS IG1)' },
+      { key: 'go_response_private', name: 'GO Response — Private (IG2/IG3)' }
+    ]},
+    { folder: 'Capstone School Hardening', items: [
+      { key: 'schools_univ_hardened', name: 'Schools, Univ & Colleges' },
+      { key: 'private_schools_hardened', name: 'Private Schools (EdTech)' },
+      { key: 'school_flat_baseline', name: 'Baseline Flat School (Before)' }
+    ]},
+    { folder: 'Campus & Lab Templates', items: [
+      { key: 'coffee_shop', name: 'Coffee Shop Network' },
+      { key: 'admissions', name: 'Admissions Office' },
+      { key: 'basic_ed', name: 'Basic Education' },
+      { key: 'colleges', name: 'Colleges' },
+      { key: 'dhrd', name: 'DHRD' },
+      { key: 'internet_cafe', name: 'Internet Cafe (Email & DNS)' },
+      { key: 'it_dept', name: 'IT Department' },
+      { key: 'mail_server', name: 'Mail Server' },
+      { key: 'psych_lab', name: 'Psychological Laboratory' }
+    ]}
+  ];
+
+  const baseFiveZone = (title, extraNodes = [], extraLinks = []) => ({
+    title,
+    vlans: [
+      { id: 10, name: 'Registrar Core', color: '#22c55e' },
+      { id: 20, name: 'Faculty', color: '#38bdf8' },
+      { id: 30, name: 'Student Wi-Fi', color: '#f59e0b' },
+      { id: 50, name: 'App / DMZ', color: '#a855f7' },
+      { id: 99, name: 'IT Mgmt', color: '#ef4444' }
+    ],
+    nodes: [
+      { id: 'fw', label: 'FW-CAMPUS', type: 'firewall', x: 460, y: 78, vlan: 99, ip: '10.10.99.254', mode: 'static' },
+      { id: 'sw', label: 'SW-CORE-L3', type: 'switch', x: 460, y: 210, vlan: 99, ip: '10.10.99.1', mode: 'static' },
+      { id: 'regdb', label: 'Registrar-DB', type: 'server', x: 165, y: 365, vlan: 10, ip: '10.10.10.10', mode: 'static' },
+      { id: 'facpc', label: 'Faculty-PC', type: 'pc', x: 345, y: 365, vlan: 20, ip: '10.10.20.10', mode: 'static' },
+      { id: 'stuap', label: 'Student-AP', type: 'ap', x: 525, y: 365, vlan: 30, ip: '10.10.30.1', mode: 'dhcp' },
+      { id: 'dmz', label: 'Community-Web', type: 'server', x: 705, y: 365, vlan: 50, ip: '10.10.50.10', mode: 'static' },
+      { id: 'admin', label: 'Admin-PC', type: 'pc', x: 740, y: 120, vlan: 99, ip: '10.10.99.10', mode: 'static' },
+      ...extraNodes
+    ],
+    links: [
+      { from: 'fw', to: 'sw', type: 'trunk' },
+      { from: 'sw', to: 'regdb', type: 'copper' },
+      { from: 'sw', to: 'facpc', type: 'copper' },
+      { from: 'sw', to: 'stuap', type: 'wifi' },
+      { from: 'sw', to: 'dmz', type: 'trunk' },
+      { from: 'sw', to: 'admin', type: 'copper' },
+      ...extraLinks
+    ]
+  });
+
+  const PRESETS = {
+    coffee_shop: baseFiveZone('Coffee Shop Network'),
+    admissions: baseFiveZone('Admissions Office'),
+    basic_ed: baseFiveZone('Basic Education'),
+    colleges: baseFiveZone('Colleges'),
+    dhrd: baseFiveZone('DHRD'),
+    internet_cafe: baseFiveZone('Internet Cafe (Email & DNS)'),
+    it_dept: baseFiveZone('IT Department'),
+    mail_server: baseFiveZone('Mail Server'),
+    psych_lab: baseFiveZone('Psychological Laboratory'),
+    schools_univ_hardened: baseFiveZone('Schools, Universities & Colleges'),
+    private_schools_hardened: baseFiveZone('Private Schools (EdTech Hardened)', [
+      { id: 'sso', label: 'SSO-GATEWAY', type: 'cloud', x: 180, y: 100, vlan: 50, ip: '10.10.50.15', mode: 'static' },
+      { id: 'siem', label: 'Syslog-SIEM', type: 'server', x: 810, y: 220, vlan: 99, ip: '10.10.99.20', mode: 'static' }
+    ], [
+      { from: 'fw', to: 'sso', type: 'trunk' },
+      { from: 'sw', to: 'siem', type: 'copper' }
+    ]),
+    go_response_suc: baseFiveZone('GO Response School — SUC (CIS IG1)', [
+      { id: 'pwa', label: 'GO-Resp-PWA', type: 'phone', x: 790, y: 260, vlan: 50, ip: '10.10.50.20', mode: 'dhcp' }
+    ], [
+      { from: 'dmz', to: 'pwa', type: 'wifi' }
+    ]),
+    go_response_private: baseFiveZone('GO Response School — Private (IG2/IG3)', [
+      { id: 'sso', label: 'SSO-MFA-GW', type: 'cloud', x: 180, y: 100, vlan: 50, ip: '10.10.50.15', mode: 'static' },
+      { id: 'fs', label: 'Firestore-Rules', type: 'server', x: 790, y: 255, vlan: 50, ip: '10.10.50.30', mode: 'static' },
+      { id: 'siem', label: 'Syslog-SIEM', type: 'server', x: 200, y: 220, vlan: 99, ip: '10.10.99.20', mode: 'static' }
+    ], [
+      { from: 'fw', to: 'sso', type: 'trunk' },
+      { from: 'dmz', to: 'fs', type: 'trunk' },
+      { from: 'sw', to: 'siem', type: 'copper' }
+    ]),
+    port_security_s1: {
+      title: 'Port Security (S1 2960)',
+      vlans: [
+        { id: 1, name: 'Access VLAN 1 (Port-Sec)', color: '#38bdf8' }
+      ],
+      nodes: [
+        { id: 's1', label: 'S1 (2960)', type: 'switch', x: 460, y: 120, vlan: 1, ip: '192.168.10.1', mode: 'static' },
+        { id: 'pc1', label: 'PC1', type: 'pc', x: 200, y: 310, vlan: 1, ip: '192.168.10.11', mac: '00-11-22-33-44-01', port: 'Fa0/1', mode: 'static' },
+        { id: 'pc2', label: 'PC2', type: 'pc', x: 460, y: 310, vlan: 1, ip: '192.168.10.12', mac: '00-11-22-33-44-02', port: 'Fa0/2', mode: 'static' },
+        { id: 'pc3', label: 'PC3', type: 'pc', x: 720, y: 310, vlan: 1, ip: '192.168.10.13', mac: '00-11-22-33-44-03', port: 'Fa0/3', mode: 'static' }
+      ],
+      links: [
+        { from: 's1', to: 'pc1', type: 'copper', label: 'Fa0/1' },
+        { from: 's1', to: 'pc2', type: 'copper', label: 'Fa0/2' },
+        { from: 's1', to: 'pc3', type: 'copper', label: 'Fa0/3' }
+      ]
+    },
+    school_flat_baseline: {
+      title: 'Baseline Flat School (Before Hardening)',
+      vlans: [{ id: 1, name: 'Flat LAN (Unsegmented)', color: '#ef4444' }],
+      nodes: [
+        { id: 'sw', label: 'SW-FLAT-L2', type: 'switch', x: 460, y: 180, vlan: 1, ip: '192.168.1.1', mode: 'static' },
+        { id: 'regdb', label: 'Registrar-DB', type: 'server', x: 190, y: 340, vlan: 1, ip: '192.168.1.10', mode: 'static' },
+        { id: 'facpc', label: 'Faculty-PC', type: 'pc', x: 370, y: 340, vlan: 1, ip: '192.168.1.20', mode: 'static' },
+        { id: 'stuap', label: 'Student-AP', type: 'ap', x: 550, y: 340, vlan: 1, ip: '192.168.1.30', mode: 'dhcp' },
+        { id: 'dmz', label: 'Community-Web', type: 'server', x: 730, y: 340, vlan: 1, ip: '192.168.1.50', mode: 'static' }
+      ],
+      links: [
+        { from: 'sw', to: 'regdb', type: 'copper' },
+        { from: 'sw', to: 'facpc', type: 'copper' },
+        { from: 'sw', to: 'stuap', type: 'wifi' },
+        { from: 'sw', to: 'dmz', type: 'copper' }
+      ]
+    }
+  };
+
+  const state = {
+    presetKey: 'go_response_suc',
+    vlans: [],
+    nodes: [],
+    links: [],
+    selectedNodeId: null,
+    cableMode: false,
+    cableSourceId: null,
+    history: [],
+    future: [],
+    tracer: [],
+    tasks: safeParse('lv_tasks', []),
+    examPage: 0,
+    examAnswers: safeParse('lv_exam_ans', {})
+  };
+
+  const EXAM_BANK = Array.from({ length: 500 }, (_, i) => {
+    const qnum = i + 1;
+    const topics = [
+      ['Which protocol provides encrypted switch management?', ['Telnet', 'SSH (TCP 22)', 'HTTP', 'SNMPv1'], 1],
+      ['Which VLAN isolates external community portals?', ['VLAN 1', 'DMZ VLAN 50', 'Native VLAN', 'Guest DHCP'], 1],
+      ['What does RA 10173 govern in Philippine schools?', ['Routing tables', 'Data Privacy & Security', 'Power backup', 'DNS TTL'], 1],
+      ['Which port should Faculty PCs use for Registrar-DB?', ['TCP 443 (HTTPS)', 'TCP 23 (Telnet)', 'TCP 21 (FTP)', 'TCP 445 (SMB)'], 0],
+      ['What prevents lateral movement from Student Wi-Fi?', ['Flat subnet', 'Extended ACLs + VLANs', 'Open Wi-Fi', 'Shared admin'], 1]
+    ];
+    const [q, opts, ans] = topics[i % topics.length];
+    return { id: qnum, q: `Q${qnum}. ${q}`, opts, ans };
+  });
+
+  function pushHistory() {
+    state.history.push(JSON.stringify({ vlans: state.vlans, nodes: state.nodes, links: state.links, presetKey: state.presetKey }));
+    if (state.history.length > 30) state.history.shift();
+    state.future = [];
+  }
+
+  function getVlan(id) {
+    return state.vlans.find(v => Number(v.id) === Number(id)) || { id, name: `VLAN ${id}`, color: '#64748b' };
+  }
+
+  function iconForType(type) {
+    return (PALETTE_DEVICES.find(d => d.type === type) || { icon: '💻' }).icon;
+  }
+
+  function appendLiveConsole(msg, kind = 'sys') {
+    const body = $('live-console-body');
+    if (!body) return;
+    const line = document.createElement('div');
+    line.className = `log-${kind}`;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function logPacket(proto, src, dst, action) {
+    state.tracer.unshift({ proto, src, dst, action });
+    state.tracer = state.tracer.slice(0, 40);
+    renderTracer();
+    const kind = proto === 'ACL' ? 'acl' : proto === '802.1Q' ? 'vlan' : 'icmp';
+    appendLiveConsole(`${proto} ${src} -> ${dst} : ${action}`, kind);
+  }
+
+  function loadPreset(key, recordHistory = true) {
+    const p = PRESETS[key];
+    if (!p) return;
+    if (recordHistory && state.nodes.length) pushHistory();
+    state.presetKey = key;
+    state.vlans = JSON.parse(JSON.stringify(p.vlans));
+    state.nodes = JSON.parse(JSON.stringify(p.nodes));
+    state.links = JSON.parse(JSON.stringify(p.links));
+    state.selectedNodeId = state.nodes[0]?.id || null;
+    $('active-preset-label').textContent = `● ${p.title}`;
+    renderAll();
+    appendLiveConsole(`Loaded template: ${p.title}`, 'sys');
+    toast(`Loaded ${p.title}`);
+  }
+
+  function renderFolderTree() {
+    const wrap = $('folder-tree-container');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    FOLDER_GROUPS.forEach(grp => {
+      const hdr = document.createElement('div');
+      hdr.className = 'menu-section';
+      hdr.textContent = `📁 ${grp.folder}`;
+      wrap.appendChild(hdr);
+      grp.items.forEach(item => {
+        const b = document.createElement('button');
+        b.className = 'menu-item menu-sub';
+        b.textContent = item.name;
+        b.addEventListener('click', () => {
+          $('file-menu').classList.remove('open');
+          loadPreset(item.key);
+        });
+        wrap.appendChild(b);
+      });
+    });
+  }
+
+  function renderPalette() {
+    const grid = $('device-palette-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    PALETTE_DEVICES.forEach(d => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'palette-btn';
+      btn.setAttribute('draggable', 'true');
+      btn.innerHTML = `<span>${d.icon}</span><span>${d.label}</span>`;
+      btn.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('application/x-lv-device', JSON.stringify(d));
+        e.dataTransfer.effectAllowed = 'copy';
+      });
+      btn.addEventListener('click', () => {
+        pushHistory();
+        const id = `${d.type}_${Date.now().toString(36).slice(-4)}`;
+        const vlan = state.vlans[0]?.id || 10;
+        const n = {
+          id,
+          label: `${d.type.toUpperCase()}-${state.nodes.length + 1}`,
+          type: d.type,
+          x: 160 + (state.nodes.length % 5) * 145,
+          y: 120 + Math.floor(state.nodes.length / 5) * 110,
+          vlan,
+          ip: `10.10.${vlan}.${10 + state.nodes.length}`,
+          mode: 'static'
+        };
+        state.nodes.push(n);
+        state.selectedNodeId = id;
+        renderAll();
+        toast(`Added ${n.label}`);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderVlanUI() {
+    const legend = $('vlan-legend');
+    const list = $('vlan-list');
+    const sel = $('insp-vlan');
+    if (legend) {
+      legend.innerHTML = state.vlans.map(v => `<span class="vlan-pill"><span class="vlan-dot" style="background:${v.color}"></span>V${v.id}: ${v.name}</span>`).join('');
+    }
+    if (list) {
+      list.innerHTML = '';
+      state.vlans.forEach(v => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `<span class="vlan-pill" style="flex:1"><span class="vlan-dot" style="background:${v.color}"></span>V${v.id} · ${v.name}</span>`;
+        const del = document.createElement('button');
+        del.className = 'btn btn-danger btn-sm';
+        del.textContent = '✕';
+        del.addEventListener('click', () => {
+          if (state.vlans.length <= 1) return toast('Keep at least 1 VLAN.');
+          pushHistory();
+          state.vlans = state.vlans.filter(x => x.id !== v.id);
+          renderAll();
+        });
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+    }
+    if (sel) {
+      sel.innerHTML = state.vlans.map(v => `<option value="${v.id}">V${v.id} ${v.name}</option>`).join('');
+    }
+  }
+
+  function renderCableList() {
+    const el = $('cable-list');
+    if (!el) return;
+    el.innerHTML = '';
+    state.links.forEach((lnk, idx) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `<span style="font-size:10px;flex:1;color:#cbd5e1">${lnk.from} ↔ ${lnk.to} (${lnk.type})</span>`;
+      const del = document.createElement('button');
+      del.className = 'btn btn-danger btn-sm';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        pushHistory();
+        state.links.splice(idx, 1);
+        renderCanvas(); renderCableList();
+      });
+      row.appendChild(del);
+      el.appendChild(row);
+    });
+  }
+
+  function renderCanvas() {
+    const svg = $('topo-svg');
+    if (!svg) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = '';
+
+    state.links.forEach(lnk => {
+      const a = state.nodes.find(n => n.id === lnk.from);
+      const b = state.nodes.find(n => n.id === lnk.to);
+      if (!a || !b) return;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+      line.setAttribute('stroke', lnk.type === 'trunk' ? '#a78bfa' : lnk.type === 'wifi' ? '#38bdf8' : '#64748b');
+      line.setAttribute('stroke-width', lnk.type === 'trunk' ? '3' : '2');
+      line.setAttribute('data-link', `${lnk.from}-${lnk.to}`);
+      if (lnk.type === 'wifi') line.setAttribute('stroke-dasharray', '6 5');
+      svg.appendChild(line);
+
+      if (lnk.label) {
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const pill = document.createElementNS(ns, 'rect');
+        pill.setAttribute('x', mx - 24); pill.setAttribute('y', my - 10);
+        pill.setAttribute('width', 48); pill.setAttribute('height', 18);
+        pill.setAttribute('rx', 6); pill.setAttribute('fill', '#0f172a');
+        pill.setAttribute('stroke', '#38bdf8'); pill.setAttribute('stroke-width', '1');
+        const lbl = document.createElementNS(ns, 'text');
+        lbl.setAttribute('x', mx); lbl.setAttribute('y', my + 3);
+        lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('fill', '#e0f2fe');
+        lbl.setAttribute('font-size', '9.5'); lbl.setAttribute('font-weight', '700');
+        lbl.textContent = lnk.label;
+        svg.appendChild(pill);
+        svg.appendChild(lbl);
+      }
+    });
+
+    const packetLayer = document.createElementNS(ns, 'g');
+    packetLayer.setAttribute('id', 'packet-layer');
+    svg.appendChild(packetLayer);
+
+    const toSvgPoint = (clientX, clientY) => {
+      const rect = svg.getBoundingClientRect();
+      return {
+        x: Math.max(60, Math.min(860, (clientX - rect.left) * (920 / (rect.width || 920)))),
+        y: Math.max(36, Math.min(464, (clientY - rect.top) * (500 / (rect.height || 500))))
+      };
+    };
+
+    state.nodes.forEach(n => {
+      const v = getVlan(n.vlan);
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'node-group' + (n.id === state.selectedNodeId ? ' selected' : ''));
+      g.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('class', 'node-box');
+      rect.setAttribute('x', -58); rect.setAttribute('y', -30);
+      rect.setAttribute('width', 116); rect.setAttribute('height', 60);
+      rect.setAttribute('rx', 12); rect.setAttribute('fill', '#111827');
+      rect.setAttribute('stroke', v.color); rect.setAttribute('stroke-width', '2');
+
+      const txtIcon = document.createElementNS(ns, 'text');
+      txtIcon.setAttribute('y', -8); txtIcon.setAttribute('text-anchor', 'middle');
+      txtIcon.setAttribute('font-size', '18'); txtIcon.textContent = iconForType(n.type);
+
+      const txtLabel = document.createElementNS(ns, 'text');
+      txtLabel.setAttribute('y', 10); txtLabel.setAttribute('text-anchor', 'middle');
+      txtLabel.setAttribute('fill', '#f8fafc'); txtLabel.setAttribute('font-size', '10.5');
+      txtLabel.setAttribute('font-weight', '700'); txtLabel.textContent = n.label;
+
+      const txtIp = document.createElementNS(ns, 'text');
+      txtIp.setAttribute('y', 23); txtIp.setAttribute('text-anchor', 'middle');
+      txtIp.setAttribute('fill', '#94a3b8'); txtIp.setAttribute('font-size', '9');
+      txtIp.textContent = n.mac ? n.mac : `${n.ip} (V${n.vlan})`;
+
+      if (n.mac) {
+        rect.setAttribute('x', -68); rect.setAttribute('width', 136);
+        txtIp.setAttribute('fill', '#7dd3fc');
+        txtIp.setAttribute('font-size', '8.5');
+      }
+
+      g.appendChild(rect); g.appendChild(txtIcon); g.appendChild(txtLabel); g.appendChild(txtIp);
+
+      let dragging = false, moved = false;
+      g.addEventListener('pointerdown', (e) => {
+        if (state.cableMode) return;
+        dragging = true; moved = false;
+        g.setPointerCapture(e.pointerId);
+        g.classList.add('dragging');
+      });
+      g.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const pt = toSvgPoint(e.clientX, e.clientY);
+        if (Math.hypot(pt.x - n.x, pt.y - n.y) > 4) moved = true;
+        n.x = Math.round(pt.x); n.y = Math.round(pt.y);
+        g.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+        svg.querySelectorAll('line[data-link]').forEach(line => {
+          const [f, t] = line.getAttribute('data-link').split('-');
+          if (f === n.id) { line.setAttribute('x1', n.x); line.setAttribute('y1', n.y); }
+          if (t === n.id) { line.setAttribute('x2', n.x); line.setAttribute('y2', n.y); }
+        });
+      });
+      g.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false; g.classList.remove('dragging');
+        if (moved) { pushHistory(); appendLiveConsole(`Moved ${n.label} to (${n.x}, ${n.y})`, 'sys'); }
+      });
+      g.addEventListener('click', () => {
+        if (moved) return;
+        if (state.cableMode) {
+          if (!state.cableSourceId) {
+            state.cableSourceId = n.id;
+            toast(`Source: ${n.label}. Tap destination device.`);
+          } else if (state.cableSourceId !== n.id) {
+            const type = $('cable-type-select').value;
+            pushHistory();
+            state.links.push({ from: state.cableSourceId, to: n.id, type });
+            appendLiveConsole(`Added ${type} cable: ${state.cableSourceId} <-> ${n.id}`, 'vlan');
+            state.cableSourceId = null;
+            renderCanvas(); renderCableList(); toast('Cable connected.');
+          }
+          return;
+        }
+        state.selectedNodeId = n.id;
+        renderCanvas(); renderInspector();
+      });
+      svg.appendChild(g);
+    });
+  }
+
+  function animatePacketOnLink(fromId, toId, color = '#4ade80', label = '', dropMidway = false) {
+    const layer = $('packet-layer');
+    const a = state.nodes.find(n => n.id === fromId);
+    const b = state.nodes.find(n => n.id === toId);
+    if (!layer || !a || !b) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const grp = document.createElementNS(ns, 'g');
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('class', 'packet-dot'); dot.setAttribute('r', '7');
+    dot.setAttribute('fill', color); dot.setAttribute('stroke', '#fff'); dot.setAttribute('stroke-width', '1.5');
+    grp.appendChild(dot);
+    if (label) {
+      const txt = document.createElementNS(ns, 'text');
+      txt.setAttribute('y', '-11'); txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', color); txt.setAttribute('font-size', '9.5'); txt.setAttribute('font-weight', '800');
+      txt.textContent = label; grp.appendChild(txt);
+    }
+    layer.appendChild(grp);
+    const start = performance.now(), duration = 900;
+    function step(now) {
+      const rawT = Math.min(1, (now - start) / duration);
+      const t = dropMidway ? Math.min(0.55, rawT) : rawT;
+      grp.setAttribute('transform', `translate(${a.x + (b.x - a.x) * t}, ${a.y + (b.y - a.y) * t})`);
+      if (rawT < 1) requestAnimationFrame(step);
+      else setTimeout(() => grp.remove(), dropMidway ? 380 : 120);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function simulateAllLinks(mode = 'allow') {
+    if (!state.links.length) return toast('No wire links on canvas.');
+    state.links.forEach((lnk, idx) => {
+      setTimeout(() => {
+        if (mode === 'deny') animatePacketOnLink(lnk.from, lnk.to, '#f87171', 'DROP', true);
+        else animatePacketOnLink(lnk.from, lnk.to, lnk.type === 'trunk' ? '#c084fc' : '#4ade80', lnk.type === 'trunk' ? '802.1Q' : 'ICMP', false);
+      }, idx * 140);
+    });
+  }
+
+  function renderInspector() {
+    const n = state.nodes.find(x => x.id === state.selectedNodeId);
+    if (!n) return;
+    $('insp-label').value = n.label;
+    $('insp-ip').value = n.ip;
+    $('insp-vlan').value = n.vlan;
+  }
+
+  function generateCLI() {
+    const portSecPanel = $('port-sec-panel');
+    if (state.presetKey === 'port_security_s1') {
+      if (portSecPanel) portSecPanel.style.display = 'flex';
+      $('cli-output').textContent = [
+        'enable',
+        'configure terminal',
+        'hostname S1',
+        'interface fa0/1',
+        ' switchport mode access',
+        ' switchport port-security',
+        ' switchport port-security maximum 1',
+        ' switchport port-security mac-address sticky',
+        ' switchport port-security violation restrict',
+        ' exit',
+        'interface fa0/2',
+        ' switchport mode access',
+        ' switchport port-security',
+        ' switchport port-security maximum 1',
+        ' switchport port-security mac-address sticky',
+        ' switchport port-security violation restrict',
+        ' exit',
+        'interface fa0/3',
+        ' switchport mode access',
+        ' switchport port-security',
+        ' switchport port-security maximum 1',
+        ' switchport port-security mac-address sticky',
+        ' switchport port-security violation restrict',
+        'end'
+      ].join('\n');
+      return;
+    }
+    if (portSecPanel) portSecPanel.style.display = 'none';
+    const isFlat = state.presetKey === 'school_flat_baseline';
+    const vlans = state.vlans.map(v => `vlan ${v.id}\n name ${v.name.replace(/\s+/g, '_')}`).join('\n');
+    const acls = isFlat
+      ? '! WARNING: Flat unsegmented LAN (No ACLs applied)'
+      : `ip access-list extended ACL_DMZ_LOCK\n permit tcp 10.10.20.0 0.0.0.255 host 10.10.10.10 eq 443\n deny ip 10.10.50.0 0.0.0.255 10.10.10.0 0.0.0.255 log\n deny ip 10.10.30.0 0.0.0.255 10.10.10.0 0.0.0.255 log\nline vty 0 4\n transport input ssh\n access-class ADMIN_ONLY in`;
+    $('cli-output').textContent = `! LepVision OmniNet Studio — ${PRESETS[state.presetKey]?.title || 'Custom'}\nhostname SW-CORE-L3\n${vlans}\n!\n${acls}\nend`;
+  }
+
+  function renderTracer() {
+    const tb = $('tracer-tbody');
+    if (!tb) return;
+    tb.innerHTML = state.tracer.map(r => `<tr><td>${r.proto}</td><td>${r.src}</td><td>${r.dst}</td><td>${r.action}</td></tr>`).join('');
+  }
+
+  function renderTasks() {
+    const list = $('task-list');
+    if (!list) return;
+    list.innerHTML = '';
+    state.tasks.forEach((t, i) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''} /><span style="font-size:11px;flex:1;${t.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${t.text}</span>`;
+      row.querySelector('input').addEventListener('change', (e) => {
+        state.tasks[i].done = e.target.checked;
+        localStorage.setItem('lv_tasks', JSON.stringify(state.tasks));
+        renderTasks();
+      });
+      const del = document.createElement('button');
+      del.className = 'btn btn-danger btn-sm'; del.textContent = '✕';
+      del.addEventListener('click', () => {
+        state.tasks.splice(i, 1);
+        localStorage.setItem('lv_tasks', JSON.stringify(state.tasks));
+        renderTasks();
+      });
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  function renderExam() {
+    const list = $('exam-list');
+    if (!list) return;
+    const perPage = 10;
+    const start = state.examPage * perPage;
+    const slice = EXAM_BANK.slice(start, start + perPage);
+    let score = 0;
+    EXAM_BANK.forEach(q => { if (state.examAnswers[q.id] === q.ans) score++; });
+    $('exam-score').textContent = `${score} / 500`;
+    $('exam-page-label').textContent = `Page ${state.examPage + 1} / 50`;
+    list.innerHTML = '';
+    slice.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'q-card';
+      card.innerHTML = `<div style="font-size:11px;font-weight:700">${item.q}</div>`;
+      item.opts.forEach((opt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'q-opt';
+        const chosen = state.examAnswers[item.id];
+        if (chosen !== undefined) {
+          if (idx === item.ans) b.classList.add('correct');
+          else if (idx === chosen) b.classList.add('wrong');
+        }
+        b.textContent = opt;
+        b.addEventListener('click', () => {
+          state.examAnswers[item.id] = idx;
+          localStorage.setItem('lv_exam_ans', JSON.stringify(state.examAnswers));
+          renderExam();
+        });
+        card.appendChild(b);
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function renderAppsGrid() {
+    const grid = $('apps-grid');
+    if (!grid) return;
+    const apps = ['Command Prompt', 'IP Config', 'Web Browser', 'Email Client', 'Firewall', 'VPN Client', 'DNS Lookup', 'DHCP Lease', 'SSH Terminal', 'Syslog Viewer', 'Packet Sniffer', 'Ping Tool'];
+    grid.innerHTML = apps.map(a => `<button class="app-tile" type="button"><span>🖥</span><span>${a}</span></button>`).join('');
+  }
+
+  function renderAll() {
+    renderVlanUI();
+    renderCanvas();
+    renderCableList();
+    renderInspector();
+    generateCLI();
+    renderTracer();
+  }
+
+  function wireEvents() {
+    // File dropdown
+    $('btn-file-menu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('file-menu').classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dropdown')) $('file-menu')?.classList.remove('open');
+    });
+
+    $('fm-new')?.addEventListener('click', () => { loadPreset('schools_univ_hardened'); $('file-menu').classList.remove('open'); });
+    $('fm-save')?.addEventListener('click', () => {
+      localStorage.setItem('lv_saved', JSON.stringify({ presetKey: state.presetKey, vlans: state.vlans, nodes: state.nodes, links: state.links }));
+      toast('Saved active layout to localStorage.');
+      $('file-menu').classList.remove('open');
+    });
+    $('fm-open-folder')?.addEventListener('click', () => toast('Select any folder template below.'));
+    $('fm-view')?.addEventListener('click', () => { toast(`${state.nodes.length} devices, ${state.links.length} cables, ${state.vlans.length} VLANs`); $('file-menu').classList.remove('open'); });
+    $('fm-edit')?.addEventListener('click', () => { $('insp-label')?.focus(); $('file-menu').classList.remove('open'); });
+    $('fm-delete')?.addEventListener('click', () => {
+      if (!state.selectedNodeId) return;
+      pushHistory();
+      state.nodes = state.nodes.filter(n => n.id !== state.selectedNodeId);
+      state.links = state.links.filter(l => l.from !== state.selectedNodeId && l.to !== state.selectedNodeId);
+      state.selectedNodeId = state.nodes[0]?.id || null;
+      renderAll(); $('file-menu').classList.remove('open');
+    });
+
+    // Undo / Redo
+    $('btn-undo')?.addEventListener('click', () => {
+      if (!state.history.length) return toast('Nothing to undo.');
+      state.future.push(JSON.stringify({ vlans: state.vlans, nodes: state.nodes, links: state.links, presetKey: state.presetKey }));
+      const prev = JSON.parse(state.history.pop());
+      Object.assign(state, prev);
+      renderAll(); toast('Undid last action.');
+    });
+    $('btn-redo')?.addEventListener('click', () => {
+      if (!state.future.length) return toast('Nothing to redo.');
+      state.history.push(JSON.stringify({ vlans: state.vlans, nodes: state.nodes, links: state.links, presetKey: state.presetKey }));
+      const next = JSON.parse(state.future.pop());
+      Object.assign(state, next);
+      renderAll(); toast('Redid action.');
+    });
+
+    // Simulation buttons
+    $('btn-run-sim')?.addEventListener('click', () => {
+      const isFlat = state.presetKey === 'school_flat_baseline';
+      simulateAllLinks('allow');
+      logPacket('ICMP', '10.10.20.10', '10.10.10.10', isFlat ? 'ALLOW (FLAT)' : 'PERMIT (TCP 443)');
+      logPacket('802.1Q', 'SW-CORE-L3', 'FW-CAMPUS', isFlat ? 'UNTAGGED V1' : 'TRUNK V10/V20/V50');
+      toast('Live wire simulation running.');
+    });
+    $('btn-test-acl')?.addEventListener('click', () => {
+      const isFlat = state.presetKey === 'school_flat_baseline';
+      simulateAllLinks(isFlat ? 'allow' : 'deny');
+      logPacket('ACL', '10.10.50.10', '10.10.10.10', isFlat ? 'REACHABLE (FAIL)' : 'DROP / LOGGED (PASS)');
+      toast(isFlat ? 'FAIL: Flat LAN allowed pivot.' : 'PASS: Extended ACL dropped packet on wire.');
+    });
+
+    // GO Response tests
+    [
+      ['btn-go-test-1', 'ACL', '10.10.50.10', '10.10.10.10', 'PASS: Pivot Blocked'],
+      ['btn-go-test-2', 'ACL', '10.10.30.15', '10.10.10.10', 'PASS: Student Blocked'],
+      ['btn-go-test-3', 'ICMP', '10.10.20.10', '10.10.10.10:443', 'PASS: 443 OK / 22 Deny'],
+      ['btn-go-test-4', 'ACL', '10.10.50.10', '10.10.99.1:22', 'PASS: SSH Refused'],
+      ['btn-go-test-5', '802.1Q', 'GO-Resp-PWA', 'Firestore-Rules', 'PASS: isSimulation Isolated']
+    ].forEach(([id, proto, src, dst, msg], i) => {
+      $(id)?.addEventListener('click', () => {
+        const isFlat = state.presetKey === 'school_flat_baseline';
+        simulateAllLinks((i === 0 || i === 1 || i === 3) && !isFlat ? 'deny' : 'allow');
+        logPacket(proto, src, dst, isFlat && i < 4 ? 'FAIL (FLAT LAN)' : msg);
+      });
+    });
+
+    // Live console toggle & clear
+    $('live-console-toggle')?.addEventListener('click', (e) => {
+      if (e.target.id === 'btn-clear-live-console') return;
+      $('live-console').classList.toggle('open');
+    });
+    $('btn-clear-live-console')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('live-console-body').innerHTML = '';
+      toast('Live console cleared.');
+    });
+
+    // VLAN add
+    $('btn-add-vlan')?.addEventListener('click', () => {
+      const id = Number($('vlan-id-input').value);
+      const name = $('vlan-name-input').value.trim();
+      if (!id || !name) return toast('Enter VLAN ID and Name.');
+      pushHistory();
+      state.vlans.push({ id, name, color: `hsl(${(id * 37) % 360}, 70%, 58%)` });
+      $('vlan-id-input').value = ''; $('vlan-name-input').value = '';
+      renderAll(); toast(`Added VLAN ${id}`);
+    });
+
+    // Cable mode
+    $('btn-toggle-cable')?.addEventListener('click', () => {
+      state.cableMode = !state.cableMode;
+      state.cableSourceId = null;
+      $('btn-toggle-cable').textContent = `🔌 Add Cable Mode: ${state.cableMode ? 'ON (Tap 2 devices)' : 'OFF'}`;
+    });
+
+    // Canvas drag & drop from palette
+    const canvasScroll = $('canvas-scroll');
+    const topoSvg = $('topo-svg');
+    if (canvasScroll && topoSvg) {
+      canvasScroll.addEventListener('dragover', (e) => { e.preventDefault(); canvasScroll.classList.add('drag-over'); });
+      canvasScroll.addEventListener('dragleave', () => canvasScroll.classList.remove('drag-over'));
+      canvasScroll.addEventListener('drop', (e) => {
+        e.preventDefault(); canvasScroll.classList.remove('drag-over');
+        const raw = e.dataTransfer.getData('application/x-lv-device');
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        const rect = topoSvg.getBoundingClientRect();
+        const x = Math.round(Math.max(60, Math.min(860, (e.clientX - rect.left) * (920 / (rect.width || 920)))));
+        const y = Math.round(Math.max(36, Math.min(464, (e.clientY - rect.top) * (500 / (rect.height || 500)))));
+        pushHistory();
+        const id = `${d.type}_${Date.now().toString(36).slice(-4)}`;
+        const vlan = state.vlans[0]?.id || 10;
+        const n = { id, label: `${d.type.toUpperCase()}-${state.nodes.length + 1}`, type: d.type, x, y, vlan, ip: `10.10.${vlan}.${10 + state.nodes.length}`, mode: 'static' };
+        state.nodes.push(n); state.selectedNodeId = id;
+        renderAll(); appendLiveConsole(`Dropped ${n.label} at (${x}, ${y})`, 'sys'); toast(`Dropped ${n.label}`);
+      });
+    }
+
+    // Inspector actions
+    $('btn-apply-node')?.addEventListener('click', () => {
+      const n = state.nodes.find(x => x.id === state.selectedNodeId);
+      if (!n) return;
+      pushHistory();
+      n.label = $('insp-label').value.trim() || n.label;
+      n.ip = $('insp-ip').value.trim() || n.ip;
+      n.vlan = Number($('insp-vlan').value) || n.vlan;
+      renderAll(); toast(`Updated ${n.label}`);
+    });
+    $('btn-dhcp-node')?.addEventListener('click', () => {
+      const n = state.nodes.find(x => x.id === state.selectedNodeId);
+      if (!n) return;
+      pushHistory();
+      n.ip = `10.10.${n.vlan}.${Math.floor(100 + Math.random() * 100)}`;
+      renderAll(); toast(`DHCP lease: ${n.ip}`);
+    });
+    $('btn-del-node')?.addEventListener('click', () => {
+      if (!state.selectedNodeId) return;
+      pushHistory();
+      state.nodes = state.nodes.filter(x => x.id !== state.selectedNodeId);
+      state.links = state.links.filter(l => l.from !== state.selectedNodeId && l.to !== state.selectedNodeId);
+      state.selectedNodeId = state.nodes[0]?.id || null;
+      renderAll();
+    });
+
+    // Right panel tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('tab-' + btn.dataset.tab)?.classList.add('active');
+      });
+    });
+
+    // CLI copy
+    $('btn-copy-cli')?.addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = $('cli-output').textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      toast('Copied Cisco IOS CLI.');
+    });
+
+    // Port Security Verification Commands & Rogue MAC Violation Test
+    const VERIFY_OUTPUTS = {
+      'show port-security': `Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action
+---------------------------------------------------------------------------
+      Fa0/1              1            1                  0         Restrict
+      Fa0/2              1            1                  0         Restrict
+      Fa0/3              1            1                  0         Restrict`,
+      'show port-security interface fa0/1': `S1# show port-security interface fa0/1
+Port Security              : Enabled
+Port Status                : Secure-up
+Violation Mode             : Restrict
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1
+Configured MAC Addresses   : 0
+Sticky MAC Addresses       : 1
+Last Source Address        : 00-11-22-33-44-01`,
+      'show port-security interface fa0/2': `S1# show port-security interface fa0/2
+Port Security              : Enabled
+Port Status                : Secure-up
+Violation Mode             : Restrict
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1
+Configured MAC Addresses   : 0
+Sticky MAC Addresses       : 1
+Last Source Address        : 00-11-22-33-44-02`,
+      'show port-security interface fa0/3': `S1# show port-security interface fa0/3
+Port Security              : Enabled
+Port Status                : Secure-up
+Violation Mode             : Restrict
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1
+Configured MAC Addresses   : 0
+Sticky MAC Addresses       : 1
+Last Source Address        : 00-11-22-33-44-03`,
+      'show mac address-table': `          Mac Address Table
+-------------------------------------------
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0011.2233.4401    STATIC      Fa0/1
+   1    0011.2233.4402    STATIC      Fa0/2
+   1    0011.2233.4403    STATIC      Fa0/3`
+    };
+    document.querySelectorAll('[data-vcmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.vcmd;
+        const out = $('port-sec-output');
+        if (out) out.textContent = VERIFY_OUTPUTS[cmd] || `S1# ${cmd}`;
+        appendLiveConsole(`Executed: S1# ${cmd}`, 'sys');
+      });
+    });
+    $('btn-test-rogue-mac')?.addEventListener('click', () => {
+      animatePacketOnLink('pc1', 's1', '#f87171', 'ROGUE MAC', true);
+      logPacket('ACL', 'AA-BB-CC-DD-EE-FF', 'S1 Fa0/1', 'RESTRICT VIOLATION (DROPPED)');
+      appendLiveConsole('%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred on FastEthernet0/1 (MAC AA-BB-CC-DD-EE-FF), action: Restrict', 'acl');
+      const out = $('port-sec-output');
+      if (out) {
+        out.textContent = `S1# show port-security interface fa0/1
+Port Security              : Enabled
+Port Status                : Secure-up
+Violation Mode             : Restrict
+Maximum MAC Addresses      : 1
+Total MAC Addresses        : 1
+Configured MAC Addresses   : 0
+Sticky MAC Addresses       : 1
+Last Source Address        : AA-BB-CC-DD-EE-FF (RESTRICTED)
+Security Violation Count   : 1`;
+      }
+      toast('Rogue MAC dropped on Fa0/1 (Violation: Restrict).');
+    });
+
+    // Gemini AI
+    try {
+      const savedKey = localStorage.getItem('lv_gemini_key');
+      if (savedKey) $('gemini-key-input').value = savedKey;
+    } catch (_) {}
+    const askGemini = async (customPrompt) => {
+      const key = $('gemini-key-input').value.trim();
+      try { if (key) localStorage.setItem('lv_gemini_key', key); } catch (_) {}
+      const q = customPrompt || $('gemini-prompt-input').value.trim() || 'Suggest VLAN hardening rules for this topology.';
+      const out = $('gemini-response');
+      if (!key) {
+        out.textContent = `[Offline Preview — enter Gemini API key for live AI]\nRecommendation for ${PRESETS[state.presetKey]?.title}:\n• Isolate DMZ (VLAN 50) & Student Wi-Fi (VLAN 30) from Registrar Core (VLAN 10).\n• Restrict SSH (TCP 22) strictly to Admin-PC (10.10.99.10).\n• Log all denied pivots to Syslog-SIEM.`;
+        return;
+      }
+      out.textContent = 'Asking Gemini AI...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Network preset: ${PRESETS[state.presetKey]?.title}. Question: ${q}` }] }] })
+        });
+        const data = await res.json();
+        out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data);
+      } catch (err) {
+        out.textContent = 'Network error: ' + err.message;
+      }
+    };
+    $('btn-gemini-ask')?.addEventListener('click', () => askGemini());
+    $('btn-gemini-acl')?.addEventListener('click', () => askGemini('Provide Extended ACL rules for VLAN 50 DMZ.'));
+    $('btn-gemini-ra')?.addEventListener('click', () => askGemini('Summarize RA 10173 compliance controls for this school network.'));
+
+    // Tasks
+    $('btn-add-task')?.addEventListener('click', () => {
+      const text = $('task-input').value.trim();
+      if (!text) return;
+      state.tasks.unshift({ text, done: false });
+      try { localStorage.setItem('lv_tasks', JSON.stringify(state.tasks)); } catch (_) {}
+      $('task-input').value = '';
+      renderTasks();
+    });
+
+    // Exam
+    $('btn-exam-prev')?.addEventListener('click', () => { if (state.examPage > 0) { state.examPage--; renderExam(); } });
+    $('btn-exam-next')?.addEventListener('click', () => { if (state.examPage < 49) { state.examPage++; renderExam(); } });
+    $('btn-exam-reset')?.addEventListener('click', () => {
+      state.examAnswers = {};
+      state.examPage = 0;
+      try { localStorage.removeItem('lv_exam_ans'); } catch (_) {}
+      renderExam(); toast('Reset all 500 questions & answers.');
+    });
+
+    // Desktop Apps Modal & CMD
+    const openApps = () => { renderAppsGrid(); $('apps-modal').classList.add('open'); };
+    $('btn-open-apps-palette')?.addEventListener('click', openApps);
+    $('btn-open-apps-insp')?.addEventListener('click', openApps);
+    $('btn-close-apps')?.addEventListener('click', () => $('apps-modal').classList.remove('open'));
+    const runCmd = () => {
+      const val = $('cmd-input').value.trim();
+      const box = $('cmd-output');
+      if (!val) return;
+      let resp = `Unknown command: ${val}. Try: ipconfig, ping 10.10.10.10, help`;
+      if (val === 'help') resp = 'Available: ipconfig, ping <ip>, cls';
+      else if (val === 'ipconfig') resp = 'IPv4 Address: 10.10.99.10\nSubnet Mask: 255.255.255.0\nDefault Gateway: 10.10.99.1';
+      else if (val.startsWith('ping')) resp = `Reply from ${val.split(' ')[1] || '10.10.10.10'}: bytes=32 time=2ms TTL=64`;
+      else if (val === 'cls') { box.textContent = ''; $('cmd-input').value = ''; return; }
+      box.textContent += `\nC:\\> ${val}\n${resp}`;
+      box.scrollTop = box.scrollHeight;
+      $('cmd-input').value = '';
+    };
+    $('btn-run-cmd')?.addEventListener('click', runCmd);
+    $('cmd-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') runCmd(); });
+
+    // Mobile drawer toggles
+    const setMobile = (mode) => {
+      $('panel-left').classList.toggle('mobile-open', mode === 'palette');
+      $('panel-right').classList.toggle('mobile-open', mode === 'inspector' || mode === 'tracer');
+      document.querySelectorAll('.mnav-btn').forEach(b => b.classList.remove('active'));
+      $('mnav-' + mode)?.classList.add('active');
+      if (mode === 'tracer') document.querySelector('.tab-btn[data-tab="tracer"]')?.click();
+    };
+    $('mnav-palette')?.addEventListener('click', () => setMobile('palette'));
+    $('mnav-canvas')?.addEventListener('click', () => setMobile('canvas'));
+    $('mnav-inspector')?.addEventListener('click', () => setMobile('inspector'));
+    $('mnav-tracer')?.addEventListener('click', () => setMobile('tracer'));
+  }
+
+  // Boot cleanly
+  renderFolderTree();
+  renderPalette();
+  renderTasks();
+  renderExam();
+  wireEvents();
+  loadPreset('go_response_suc', false);
+})();
+</script>
+</body>
+</html>
